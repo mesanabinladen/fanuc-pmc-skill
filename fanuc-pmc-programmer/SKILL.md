@@ -202,10 +202,24 @@ Function Block calls in `.MEM` format require the complete interface definition 
                $END_ARG2
                $END_FB_ARGOUT
 ```
+---
+
+## 6. Code Review & Validation Notes
+* **Empty `$FB_ARGOUT` Blocks & Global Side-Effects (Important):**
+  * In FANUC PMC, Function Blocks are **not** isolated black boxes: their internal logic can directly read/write **global PMC memory addresses** (`R`, `D`, `E`, `Y`, `G`, etc.) and modify variables passed via `$FB_INOUT`.
+  * Therefore, a `$FB_CALL` with an empty `$FB_ARGOUT` ... `$END_FB_ARGOUT` section (or unconnected `$FB_OUT` pins) is **completely valid and intentional**, not dead code or wasted cycle time.
+  * **Never** flag or remove a Function Block call as "unused" or "orphan" just because `$FB_ARGOUT` is empty.
+* **Cyclic Scan Order & Intentional "Double Coil" (Default + Override Pattern):**
+  * **Circular Scan Topology:** Remember that PMC execution is a continuous loop. The end of `LEVEL2` wraps around immediately to the top of `LEVEL2` on the next scan cycle (so the last rung of `LEVEL2` executes immediately before the first rung of the next scan).
+  * **Intentional Default + Override:** Programmers frequently write a "default/fallback" state to a coil (`WRT` or `$FB_ARGOUT`) in a standard routine and then conditionally overwrite that same address later in the scan (e.g., inside an option or customization subprogram).
+  * **How to Evaluate:** Before flagging multiple `WRT` instructions on the same address as a "double coil bug":
+    1. Trace the **actual execution order** (`CALL` sequence in `LEVEL1` / `LEVEL2`, including wrap-around from the end of `LEVEL2` to the beginning).
+    2. Check whether any rung **reads** that bit/register **between** the first write (default) and the second write (override).
+    3. If the variable is only read *after* the override (and not in between), the pattern is **intentional and valid**—do not flag it as a conflict. Only flag a conflict if intermediate rungs read the stale/unintended state between the two writes, or if two mutually unaware routines overwrite each other unpredictably.
 
 ---
 
-## 6. Pre-Output Validation Checklist
+## 7. Pre-Output Validation Checklist
 
 Before returning any `.MEM` code to the user, verify:
 1. Every `PUSH` is balanced by a matching `POP`.
