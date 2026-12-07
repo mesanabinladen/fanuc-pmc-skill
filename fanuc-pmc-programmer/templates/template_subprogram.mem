@@ -1,0 +1,18 @@
+%@3-D
+TEMPLATE_SP    SP                              ;<P9999   > "SUBPROGRAM DESCRIPTION"
+                                               ;[P9999]
+(*
+================================================================================
+SUBPROGRAM: TEMPLATE_SP (P9999)
+TASK:       LEVEL 2
+PURPOSE:    [Describe functional purpose]
+================================================================================
+*)
+(*
+Rung 1: [Description]
+*)
+               RD        ONE                   ;<Z91.1   > "ALWAYS 1 SYSTEM BIT"
+               AND       LOCAL_ENABLE          ;<R       >
+               WRT       LOCAL_OUTPUT          ;<R       >
+               SPE       
+%

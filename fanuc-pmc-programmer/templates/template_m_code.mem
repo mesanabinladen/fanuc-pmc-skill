@@ -1,0 +1,39 @@
+%@3-D
+M_CODE_HANDLER SP                              ;<P9998   > "STANDARD M-CODE HANDSHAKE TEMPLATE"
+                                               ;[P9998]
+(*
+================================================================================
+SUBPROGRAM: M_CODE_HANDLER (P9998)
+PURPOSE:    Standard pattern for decoding an M-code, executing an action,
+            and returning the M-code completion signal (FIN).
+================================================================================
+*)
+(*
+Rung 1: Latch M-code execution request on strobe + decoded M-bit
+*)
+               RD        M_DECODED_BIT         ;<R       >
+               AND       MF_STROBE             ;<F7.0    > "M-FUNCTION STROBE (PATH 1)"
+               AND.NOT   MACHINE_RESET         ;<R       >
+               SET       M_EXEC_ACTIVE         ;<R       >
+(*
+Rung 2: Execute action and set completion flag when done
+*)
+               RD        M_EXEC_ACTIVE         ;<R       >
+               AND       ACTION_DONE_COND      ;<R       >
+               SET       M_EXEC_DONE           ;<R       >
+(*
+Rung 3: Send FIN signal to CNC while MF strobe is still active
+*)
+               RD        M_EXEC_DONE           ;<R       >
+               AND       MF_STROBE             ;<F7.0    > "M-FUNCTION STROBE (PATH 1)"
+               WRT       M_FIN_REQUEST         ;<R       >
+(*
+Rung 4: Clear execution and completion flags once CNC drops MF strobe or on Reset
+*)
+               RD        M_EXEC_DONE           ;<R       >
+               AND.NOT   MF_STROBE             ;<F7.0    > "M-FUNCTION STROBE (PATH 1)"
+               OR        MACHINE_RESET         ;<R       >
+               RST       M_EXEC_ACTIVE         ;<R       >
+               RST       M_EXEC_DONE           ;<R       >
+               SPE       
+%
